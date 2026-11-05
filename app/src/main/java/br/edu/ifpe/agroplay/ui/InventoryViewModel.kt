@@ -43,6 +43,10 @@ data class FazendaUiState(
     val localidadeErro: String? = null
 )
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.onStart
+
 class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewModel() {
 
     private val _currentFazendaId = MutableStateFlow<Int?>(null)
@@ -52,15 +56,33 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
         private set
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val inventoryUiState: StateFlow<List<ItemEstoque>> =
+    val inventoryUiState: StateFlow<UiState<List<ItemEstoque>>> =
         _currentFazendaId.flatMapLatest { id ->
-            if (id == null) kotlinx.coroutines.flow.flowOf(emptyList())
+            if (id == null) kotlinx.coroutines.flow.flowOf(UiState.Success(emptyList()))
             else repository.getItemsByFazendaStream(id)
+                .map { list ->
+                    if (list.isEmpty()) UiState.Empty
+                    else UiState.Success(list)
+                }
+                .onStart { emit(UiState.Loading) }
+                .catch { e -> emit(UiState.Error(e.message ?: "Erro desconhecido")) }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList()
+            initialValue = UiState.Loading
         )
+
+    fun refreshInventory() {
+        val id = _currentFazendaId.value ?: return
+        viewModelScope.launch {
+            try {
+                repository.syncItems(id)
+            } catch (e: Exception) {
+                // O fluxo inventoryUiState tratará o erro se a emissão falhar, 
+                // mas aqui garantimos que a tentativa de sincronização não quebre o app
+            }
+        }
+    }
 
     val fazendasUiState: StateFlow<List<Fazenda>> =
         repository.getAllFazendasStream()
