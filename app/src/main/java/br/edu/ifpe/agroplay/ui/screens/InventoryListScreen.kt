@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.dp
 import br.edu.ifpe.agroplay.data.local.ItemEstoque
 import br.edu.ifpe.agroplay.ui.InventoryViewModel
 
+import androidx.compose.ui.res.stringResource
+import br.edu.ifpe.agroplay.R
+import br.edu.ifpe.agroplay.ui.UiState
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventoryListScreen(
@@ -33,7 +37,7 @@ fun InventoryListScreen(
     onNavigateToFarmList: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val inventoryList by viewModel.inventoryUiState.collectAsState()
+    val uiState by viewModel.inventoryUiState.collectAsState()
     val currentFarm = viewModel.currentFazenda
 
     // Redireciona para a lista de logins se nenhuma fazenda estiver selecionada
@@ -79,27 +83,72 @@ fun InventoryListScreen(
             }
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = modifier
                 .padding(innerPadding)
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            if (inventoryList.isEmpty()) {
-                EmptyState(onNavigateToItemEntry)
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(items = inventoryList, key = { it.id }) { item ->
-                        InventoryItemCard(
-                            item = item,
-                            onClick = { onNavigateToItemUpdate(item.id) }
-                        )
+            when (uiState) {
+                is UiState.Loading -> {
+                    LoadingState()
+                }
+                is UiState.Empty -> {
+                    EmptyState(onNavigateToItemEntry)
+                }
+                is UiState.Error -> {
+                    ErrorState(
+                        message = (uiState as UiState.Error).message,
+                        onRetry = { viewModel.refreshInventory() }
+                    )
+                }
+                is UiState.Success -> {
+                    val inventoryList = (uiState as UiState.Success<List<ItemEstoque>>).data
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(items = inventoryList, key = { it.id }) { item ->
+                            InventoryItemCard(
+                                item = item,
+                                onClick = { onNavigateToItemUpdate(item.id) }
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun LoadingState() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator()
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = stringResource(R.string.ui_state_loading))
+        }
+    }
+}
+
+@Composable
+fun ErrorState(message: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.ui_state_error),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.error
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = message, style = MaterialTheme.typography.bodySmall)
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(onClick = onRetry) {
+            Text(text = stringResource(R.string.ui_state_retry))
         }
     }
 }
