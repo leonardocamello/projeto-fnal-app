@@ -4,9 +4,10 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "fazendas")
-data class FazendaEntity(
+data class Fazenda(
     @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val nome: String,
-    val cidade: String
+    val id: Int = 0,
+    val proprietario: String,
+    val fazenda: String,
+    val localidade: String
 )

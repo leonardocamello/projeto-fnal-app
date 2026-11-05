@@ -6,8 +6,9 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "itens_estoque")
 data class ItemEstoque(
     @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
+    val id: Int = 0,
     val nome: String,
     val quantidade: Int,
-    val localArmazenamento: String
+    val localArmazenamento: String,
+    val fazendaId: Int? = null
 )
