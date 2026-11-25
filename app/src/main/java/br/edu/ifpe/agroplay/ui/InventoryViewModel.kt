@@ -13,13 +13,17 @@ import br.edu.ifpe.agroplay.data.local.Fazenda
 import br.edu.ifpe.agroplay.data.local.ItemEstoque
 import br.edu.ifpe.agroplay.data.remote.RetrofitClient
 import br.edu.ifpe.agroplay.data.repository.ItemEstoqueRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 data class ItemUiState(
     val id: Int = 0,
@@ -43,10 +47,6 @@ data class FazendaUiState(
     val localidadeErro: String? = null
 )
 
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onStart
-
 class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewModel() {
 
     private val _currentFazendaId = MutableStateFlow<Int?>(null)
@@ -58,7 +58,7 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
     @OptIn(ExperimentalCoroutinesApi::class)
     val inventoryUiState: StateFlow<UiState<List<ItemEstoque>>> =
         _currentFazendaId.flatMapLatest { id ->
-            if (id == null) kotlinx.coroutines.flow.flowOf(UiState.Success(emptyList()))
+            if (id == null) flowOf(UiState.Success(emptyList()))
             else repository.getItemsByFazendaStream(id)
                 .map { list ->
                     if (list.isEmpty()) UiState.Empty
@@ -78,8 +78,8 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
             try {
                 repository.syncItems(id)
             } catch (e: Exception) {
-                // O fluxo inventoryUiState tratará o erro se a emissão falhar, 
-                // mas aqui garantimos que a tentativa de sincronização não quebre o app
+                // Erro silenciado aqui pois o flow inventoryUiState já trata erros de emissão.
+                // Erros de rede durante sync não devem travar a UI local.
             }
         }
     }
@@ -103,7 +103,7 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
             val fazenda = repository.getFazendaById(id)
             currentFazenda = fazenda
             _currentFazendaId.value = id
-            repository.syncItems(id) // Sincroniza dados da API ao selecionar fazenda
+            repository.syncItems(id)
         }
     }
 
