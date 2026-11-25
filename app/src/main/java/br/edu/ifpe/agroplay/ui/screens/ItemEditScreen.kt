@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.edu.ifpe.agroplay.ui.InventoryViewModel
+import br.edu.ifpe.agroplay.ui.UiState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,8 +26,8 @@ fun ItemEditScreen(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val inventoryList by viewModel.inventoryUiState.collectAsState()
-    val item = inventoryList.find { it.id == itemId }
+    val uiState by viewModel.inventoryUiState.collectAsState()
+    val item = (uiState as? UiState.Success<List<br.edu.ifpe.agroplay.data.local.ItemEstoque>>)?.data?.find { it.id == itemId }
     
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -35,7 +36,9 @@ fun ItemEditScreen(
         item?.let { viewModel.loadItem(it) }
     }
 
-    if (item == null) {
+    if (uiState is UiState.Loading) {
+        LoadingState()
+    } else if (item == null) {
         Scaffold(
             topBar = {
                 TopAppBar(

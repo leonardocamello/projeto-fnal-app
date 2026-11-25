@@ -1,7 +1,9 @@
 <resources>
     <string name="app_name">Agro Play — Estoque da fazenda</string>
     <string name="ui_state_loading">Carregando…</string>
-    <string name="ui_state_empty">Nenhum dado encontrado.</string>
+    <string name="ui_state_empty">Nenhum item cadastrado</string>
+    <string name="ui_state_empty_description">Toque em \"Adicionar\" para registrar o primeiro produto ou insumo.</string>
+    <string name="ui_state_add_item">Adicionar item</string>
     <string name="ui_state_error">Ocorreu um erro ao carregar os dados.</string>
     <string name="ui_state_retry">Tentar novamente</string>
 </resources>

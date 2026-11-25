@@ -246,13 +246,13 @@ fun EmptyState(onAddClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Nenhum item cadastrado",
+                text = stringResource(R.string.ui_state_empty),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Toque em \"Adicionar\" para registrar o primeiro produto ou insumo.",
+                text = stringResource(R.string.ui_state_empty_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.Gray,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -262,7 +262,7 @@ fun EmptyState(onAddClick: () -> Unit) {
                 onClick = onAddClick,
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text("Adicionar item")
+                Text(stringResource(R.string.ui_state_add_item))
             }
         }
     }
