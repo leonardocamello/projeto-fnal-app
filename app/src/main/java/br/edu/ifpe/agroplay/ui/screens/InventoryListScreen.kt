@@ -53,17 +53,21 @@ fun InventoryListScreen(
                 title = {
                     Column {
                         Text(
-                            text = if (currentFarm != null) "ESTOQUE — ${currentFarm.fazenda.uppercase()}" else "ESTOQUE",
+                            text = if (currentFarm != null) {
+                                stringResource(R.string.label_stock_farm, currentFarm.fazenda.uppercase())
+                            } else {
+                                stringResource(R.string.label_stock)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Itens da fazenda",
+                            text = stringResource(R.string.label_farm_items),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Trocar farmácia/fazenda",
+                            text = stringResource(R.string.label_change_farm),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.clickable { onNavigateToFarmList() }
@@ -79,7 +83,7 @@ fun InventoryListScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Adicionar Item")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.content_desc_add_item))
             }
         }
     ) { innerPadding ->
