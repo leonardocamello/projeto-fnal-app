@@ -11,13 +11,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import br.edu.ifpe.agroplay.data.local.AppDatabase
 import br.edu.ifpe.agroplay.data.local.Fazenda
 import br.edu.ifpe.agroplay.data.local.ItemEstoque
-import br.edu.ifpe.agroplay.data.remote.RetrofitClient
 import br.edu.ifpe.agroplay.data.repository.ItemEstoqueRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -34,7 +34,8 @@ data class ItemUiState(
     val nomeErro: String? = null,
     val quantidadeErro: String? = null,
     val localErro: String? = null,
-    val isEntryValid: Boolean = false
+    val isEntryValid: Boolean = false,
+    val isSaving: Boolean = false
 )
 
 data class FazendaUiState(
@@ -44,7 +45,8 @@ data class FazendaUiState(
     val localidade: String = "",
     val proprietarioErro: String? = null,
     val fazendaErro: String? = null,
-    val localidadeErro: String? = null
+    val localidadeErro: String? = null,
+    val isSaving: Boolean = false
 )
 
 class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewModel() {
@@ -52,45 +54,48 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
     private val _currentFazendaId = MutableStateFlow<Int?>(null)
     val currentFazendaId: StateFlow<Int?> = _currentFazendaId
 
+    private val _retryTrigger = MutableStateFlow(0)
+
     var currentFazenda by mutableStateOf<Fazenda?>(null)
         private set
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val inventoryUiState: StateFlow<UiState<List<ItemEstoque>>> =
-        _currentFazendaId.flatMapLatest { id ->
-            if (id == null) flowOf(UiState.Success(emptyList()))
-            else repository.getItemsByFazendaStream(id)
+        combine(_currentFazendaId, _retryTrigger) { id, _ -> id }
+            .flatMapLatest { id ->
+                if (id == null) flowOf(UiState.Success(emptyList()))
+                else repository.getItemsByFazendaStream(id)
+                    .map { list ->
+                        if (list.isEmpty()) UiState.Empty
+                        else UiState.Success(list)
+                    }
+                    .onStart { emit(UiState.Loading) }
+                    .catch { e -> emit(UiState.Error(e.message ?: "Erro ao carregar estoque")) }
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = UiState.Loading
+            )
+
+    fun refreshInventory() {
+        _retryTrigger.value += 1
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val fazendasUiState: StateFlow<UiState<List<Fazenda>>> =
+        _retryTrigger.flatMapLatest { 
+            repository.getAllFazendasStream()
                 .map { list ->
                     if (list.isEmpty()) UiState.Empty
                     else UiState.Success(list)
                 }
                 .onStart { emit(UiState.Loading) }
-                .catch { e -> emit(UiState.Error(e.message ?: "Erro desconhecido")) }
+                .catch { e -> emit(UiState.Error(e.message ?: "Erro ao carregar fazendas")) }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = UiState.Loading
         )
-
-    fun refreshInventory() {
-        val id = _currentFazendaId.value ?: return
-        viewModelScope.launch {
-            try {
-                repository.syncItems(id)
-            } catch (e: Exception) {
-                // Erro silenciado aqui pois o flow inventoryUiState já trata erros de emissão.
-                // Erros de rede durante sync não devem travar a UI local.
-            }
-        }
-    }
-
-    val fazendasUiState: StateFlow<List<Fazenda>> =
-        repository.getAllFazendasStream()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = emptyList()
-            )
 
     var itemUiState by mutableStateOf(ItemUiState())
         private set
@@ -103,7 +108,6 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
             val fazenda = repository.getFazendaById(id)
             currentFazenda = fazenda
             _currentFazendaId.value = id
-            repository.syncItems(id)
         }
     }
 
@@ -153,32 +157,68 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
     }
 
     suspend fun saveItem(): Boolean {
-        if (validateInput()) {
-            repository.insertItem(itemUiState.toItemEstoque().copy(fazendaId = _currentFazendaId.value))
-            return true
+        if (itemUiState.isSaving) return false
+        return try {
+            if (validateInput()) {
+                itemUiState = itemUiState.copy(isSaving = true)
+                repository.insertItem(itemUiState.toItemEstoque().copy(fazendaId = _currentFazendaId.value))
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            false
+        } finally {
+            itemUiState = itemUiState.copy(isSaving = false)
         }
-        return false
     }
 
     suspend fun updateItem(): Boolean {
-        if (validateInput()) {
-            repository.updateItem(itemUiState.toItemEstoque())
-            return true
+        if (itemUiState.isSaving) return false
+        return try {
+            if (validateInput()) {
+                itemUiState = itemUiState.copy(isSaving = true)
+                repository.updateItem(itemUiState.toItemEstoque())
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            false
+        } finally {
+            itemUiState = itemUiState.copy(isSaving = false)
         }
-        return false
     }
 
-    suspend fun deleteItem() {
-        repository.deleteItem(itemUiState.toItemEstoque())
+    suspend fun deleteItem(): Boolean {
+        if (itemUiState.isSaving) return false
+        return try {
+            itemUiState = itemUiState.copy(isSaving = true)
+            repository.deleteItem(itemUiState.toItemEstoque())
+            true
+        } catch (e: Exception) {
+            false
+        } finally {
+            itemUiState = itemUiState.copy(isSaving = false)
+        }
     }
 
     suspend fun saveFazenda(): Boolean {
-        if (validateFazendaInput()) {
-            val id = repository.insertFazenda(fazendaUiState.toFazenda())
-            selectFazenda(id.toInt())
-            return true
+        if (fazendaUiState.isSaving) return false
+        return try {
+            if (validateFazendaInput()) {
+                fazendaUiState = fazendaUiState.copy(isSaving = true)
+                val id = repository.insertFazenda(fazendaUiState.toFazenda())
+                selectFazenda(id.toInt())
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            false
+        } finally {
+            fazendaUiState = fazendaUiState.copy(isSaving = false)
         }
-        return false
     }
 
     fun loadItem(item: ItemEstoque) {
@@ -198,8 +238,7 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
             initializer {
                 val application = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as android.app.Application)
                 val database = AppDatabase.getDatabase(application)
-                val apiService = RetrofitClient.instance
-                InventoryViewModel(ItemEstoqueRepository(database.itemEstoqueDao(), apiService))
+                InventoryViewModel(ItemEstoqueRepository(database.itemEstoqueDao()))
             }
         }
     }
