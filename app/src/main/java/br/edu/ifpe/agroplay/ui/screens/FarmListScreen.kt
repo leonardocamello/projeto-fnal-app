@@ -19,8 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import br.edu.ifpe.agroplay.R
 import br.edu.ifpe.agroplay.data.local.Fazenda
 import br.edu.ifpe.agroplay.ui.InventoryViewModel
+import br.edu.ifpe.agroplay.ui.UiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,7 +33,7 @@ fun FarmListScreen(
     onFarmSelected: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fazendas by viewModel.fazendasUiState.collectAsState()
+    val uiState by viewModel.fazendasUiState.collectAsState()
 
     Scaffold(
         topBar = {
@@ -38,12 +41,12 @@ fun FarmListScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Fazendas",
+                            text = stringResource(R.string.farms),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Logins",
+                            text = stringResource(R.string.logins),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -53,33 +56,58 @@ fun FarmListScreen(
                     TextButton(onClick = onNavigateToLogin) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
-                        Text("Novo login")
+                        Text(stringResource(R.string.new_login))
                     }
                 }
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = modifier
                 .padding(innerPadding)
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            if (fazendas.isEmpty()) {
-                EmptyFarmState(onNavigateToLogin)
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(items = fazendas, key = { it.id }) { fazenda ->
-                        FarmCard(
-                            fazenda = fazenda,
-                            onClick = {
-                                viewModel.selectFazenda(fazenda.id)
-                                onFarmSelected()
-                            }
+            when (uiState) {
+                is UiState.Loading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                is UiState.Empty -> {
+                    EmptyFarmState(onNavigateToLogin)
+                }
+                is UiState.Error -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_state_error),
+                            color = MaterialTheme.colorScheme.error
                         )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { /* O Room Flow recarrega automaticamente, mas podemos forçar se necessário */ }) {
+                            Text(stringResource(R.string.ui_state_retry))
+                        }
+                    }
+                }
+                is UiState.Success -> {
+                    val fazendas = (uiState as UiState.Success<List<Fazenda>>).data
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(items = fazendas, key = { it.id }) { fazenda ->
+                            FarmCard(
+                                fazenda = fazenda,
+                                onClick = {
+                                    viewModel.selectFazenda(fazenda.id)
+                                    onFarmSelected()
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -155,13 +183,13 @@ fun EmptyFarmState(onLoginClick: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Nenhum login cadastrado",
+            text = stringResource(R.string.no_logins_found),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(16.dp))
         Button(onClick = onLoginClick) {
-            Text("Fazer login")
+            Text(stringResource(R.string.login))
         }
     }
 }

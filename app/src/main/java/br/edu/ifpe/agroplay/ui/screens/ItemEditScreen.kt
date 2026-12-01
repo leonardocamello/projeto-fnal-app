@@ -11,7 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import br.edu.ifpe.agroplay.R
 import br.edu.ifpe.agroplay.ui.InventoryViewModel
+import br.edu.ifpe.agroplay.ui.UiState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,8 +29,9 @@ fun ItemEditScreen(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val inventoryList by viewModel.inventoryUiState.collectAsState()
-    val item = inventoryList.find { it.id == itemId }
+    val context = LocalContext.current
+    val uiState by viewModel.inventoryUiState.collectAsState()
+    val item = (uiState as? UiState.Success<List<br.edu.ifpe.agroplay.data.local.ItemEstoque>>)?.data?.find { it.id == itemId }
     
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -35,14 +40,16 @@ fun ItemEditScreen(
         item?.let { viewModel.loadItem(it) }
     }
 
-    if (item == null) {
+    if (uiState is UiState.Loading) {
+        LoadingState()
+    } else if (item == null) {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("Item não encontrado") },
+                    title = { Text(stringResource(R.string.item_not_found)) },
                     navigationIcon = {
                         IconButton(onClick = onNavigateUp) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     }
                 )
@@ -50,10 +57,10 @@ fun ItemEditScreen(
         ) { innerPadding ->
             Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Item não encontrado.")
+                    Text(stringResource(R.string.item_not_found))
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(onClick = navigateBack) {
-                        Text("Voltar")
+                        Text(stringResource(R.string.back))
                     }
                 }
             }
@@ -65,68 +72,80 @@ fun ItemEditScreen(
                     title = { Text(item.nome) },
                     navigationIcon = {
                         IconButton(onClick = onNavigateUp) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     },
                     actions = {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Excluir",
+                                contentDescription = stringResource(R.string.delete),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
                     }
                 )
             }
-        ) { innerPadding ->
-            Column(
-                modifier = modifier
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ItemInputForm(
-                    itemUiState = viewModel.itemUiState,
-                    onValueChange = viewModel::updateUiState,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            if (viewModel.updateItem()) {
-                                onShowSnackbar("Item atualizado")
-                                navigateBack()
+            ) { innerPadding ->
+                val itemUiState = viewModel.itemUiState
+                Column(
+                    modifier = modifier
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    ItemInputForm(
+                        itemUiState = itemUiState,
+                        onValueChange = viewModel::updateUiState,
+                        enabled = !itemUiState.isSaving,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    
+                    Button(
+                        onClick = {
+                            coroutineScope.launch {
+                                if (viewModel.updateItem()) {
+                                    onShowSnackbar(context.getString(R.string.item_updated))
+                                    navigateBack()
+                                }
                             }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !itemUiState.isSaving,
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        if (itemUiState.isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(stringResource(R.string.save))
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text("Salvar")
-                }
-                
-                OutlinedButton(
-                    onClick = navigateBack,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text("Cancelar")
+                    }
+                    
+                    OutlinedButton(
+                        onClick = navigateBack,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !itemUiState.isSaving,
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Text(stringResource(R.string.cancel))
+                    }
                 }
             }
-        }
     }
 
     if (showDeleteDialog && item != null) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Excluir \"${item.nome}\"?") },
-            text = { Text("Essa ação não pode ser desfeita.") },
+            title = { Text(stringResource(R.string.delete_confirm_title, item.nome)) },
+            text = { Text(stringResource(R.string.delete_confirm_text)) },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancel))
                 }
             },
             confirmButton = {
@@ -134,14 +153,17 @@ fun ItemEditScreen(
                     onClick = {
                         showDeleteDialog = false
                         coroutineScope.launch {
-                            viewModel.deleteItem()
-                            onShowSnackbar("Item excluído")
-                            navigateBack()
+                            if (viewModel.deleteItem()) {
+                                onShowSnackbar(context.getString(R.string.item_deleted))
+                                navigateBack()
+                            } else {
+                                onShowSnackbar(context.getString(R.string.error_deleting_item))
+                            }
                         }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Excluir")
+                    Text(stringResource(R.string.delete))
                 }
             }
         )
