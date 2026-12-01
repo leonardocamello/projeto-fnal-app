@@ -8,8 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.edu.ifpe.agroplay.R
 import br.edu.ifpe.agroplay.ui.InventoryViewModel
 import br.edu.ifpe.agroplay.ui.FazendaUiState
 import kotlinx.coroutines.launch
@@ -24,6 +27,7 @@ fun LoginScreen(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
     val uiState = viewModel.fazendaUiState
 
     LaunchedEffect(Unit) {
@@ -33,7 +37,7 @@ fun LoginScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Agro Play") }
+                title = { Text(stringResource(R.string.app_brand)) }
             )
         }
     ) { innerPadding ->
@@ -46,7 +50,7 @@ fun LoginScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Entrar na Fazenda",
+                text = stringResource(R.string.enter_farm),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -54,8 +58,9 @@ fun LoginScreen(
             OutlinedTextField(
                 value = uiState.proprietario,
                 onValueChange = { viewModel.updateFazendaUiState(uiState.copy(proprietario = it)) },
-                label = { Text("Nome do proprietário") },
+                label = { Text(stringResource(R.string.label_owner)) },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isSaving,
                 isError = uiState.proprietarioErro != null,
                 supportingText = { uiState.proprietarioErro?.let { Text(it) } }
             )
@@ -63,8 +68,9 @@ fun LoginScreen(
             OutlinedTextField(
                 value = uiState.fazenda,
                 onValueChange = { viewModel.updateFazendaUiState(uiState.copy(fazenda = it)) },
-                label = { Text("Nome da fazenda") },
+                label = { Text(stringResource(R.string.label_farm_name)) },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isSaving,
                 isError = uiState.fazendaErro != null,
                 supportingText = { uiState.fazendaErro?.let { Text(it) } }
             )
@@ -72,8 +78,9 @@ fun LoginScreen(
             OutlinedTextField(
                 value = uiState.localidade,
                 onValueChange = { viewModel.updateFazendaUiState(uiState.copy(localidade = it)) },
-                label = { Text("Localidade") },
+                label = { Text(stringResource(R.string.label_location)) },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isSaving,
                 isError = uiState.localidadeErro != null,
                 supportingText = { uiState.localidadeErro?.let { Text(it) } }
             )
@@ -82,22 +89,32 @@ fun LoginScreen(
                 onClick = {
                     coroutineScope.launch {
                         if (viewModel.saveFazenda()) {
-                            onShowSnackbar("Fazenda cadastrada com sucesso!")
+                            onShowSnackbar(context.getString(R.string.farm_saved))
                             onLoginSuccess()
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isSaving,
                 shape = MaterialTheme.shapes.small
             ) {
-                Text("Entrar")
+                if (uiState.isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(stringResource(R.string.enter))
+                }
             }
 
             TextButton(
                 onClick = onNavigateToFarmList,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isSaving
             ) {
-                Text("Ver logins")
+                Text(stringResource(R.string.see_logins))
             }
         }
     }

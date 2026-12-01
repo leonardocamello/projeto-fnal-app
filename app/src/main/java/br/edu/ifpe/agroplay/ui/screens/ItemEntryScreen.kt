@@ -11,8 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import br.edu.ifpe.agroplay.R
 import br.edu.ifpe.agroplay.ui.InventoryViewModel
 import br.edu.ifpe.agroplay.ui.ItemUiState
 import kotlinx.coroutines.launch
@@ -27,6 +30,7 @@ fun ItemEntryScreen(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.resetUiState()
@@ -35,12 +39,12 @@ fun ItemEntryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Novo Item") },
+                title = { Text(stringResource(R.string.new_item)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 }
@@ -53,7 +57,7 @@ fun ItemEntryScreen(
             onSaveClick = {
                 coroutineScope.launch {
                     if (viewModel.saveItem()) {
-                        onShowSnackbar("Item adicionado")
+                        onShowSnackbar(context.getString(R.string.item_added))
                         navigateBack()
                     }
                 }
@@ -82,21 +86,32 @@ fun ItemEntryBody(
         ItemInputForm(
             itemUiState = itemUiState,
             onValueChange = onItemValueChange,
+            enabled = !itemUiState.isSaving,
             modifier = Modifier.fillMaxWidth()
         )
         Button(
             onClick = onSaveClick,
             modifier = Modifier.fillMaxWidth(),
+            enabled = !itemUiState.isSaving,
             shape = MaterialTheme.shapes.small
         ) {
-            Text("Salvar")
+            if (itemUiState.isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(stringResource(R.string.save))
+            }
         }
         OutlinedButton(
             onClick = onCancelClick,
             modifier = Modifier.fillMaxWidth(),
+            enabled = !itemUiState.isSaving,
             shape = MaterialTheme.shapes.small
         ) {
-            Text("Cancelar")
+            Text(stringResource(R.string.cancel))
         }
     }
 }
@@ -115,8 +130,8 @@ fun ItemInputForm(
         OutlinedTextField(
             value = itemUiState.nome,
             onValueChange = { onValueChange(itemUiState.copy(nome = it)) },
-            label = { Text("Nome do produto ou insumo") },
-            placeholder = { Text("Ex.: Adubo NPK 10-10-10") },
+            label = { Text(stringResource(R.string.label_item_name)) },
+            placeholder = { Text(stringResource(R.string.placeholder_item_name)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
@@ -130,7 +145,7 @@ fun ItemInputForm(
         OutlinedTextField(
             value = itemUiState.quantidade,
             onValueChange = { onValueChange(itemUiState.copy(quantidade = it)) },
-            label = { Text("Quantidade") },
+            label = { Text(stringResource(R.string.label_quantity)) },
             placeholder = { Text("0") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
@@ -146,8 +161,8 @@ fun ItemInputForm(
         OutlinedTextField(
             value = itemUiState.localArmazenamento,
             onValueChange = { onValueChange(itemUiState.copy(localArmazenamento = it)) },
-            label = { Text("Local de armazenamento") },
-            placeholder = { Text("Ex.: Galpão 2, prateleira B") },
+            label = { Text(stringResource(R.string.label_storage_location)) },
+            placeholder = { Text(stringResource(R.string.placeholder_storage_location)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
