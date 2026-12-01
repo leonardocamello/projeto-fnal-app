@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,7 @@ fun InventoryListScreen(
     onNavigateToItemEntry: () -> Unit,
     onNavigateToItemUpdate: (Int) -> Unit,
     onNavigateToFarmList: () -> Unit,
+    onNavigateToProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.inventoryUiState.collectAsState()
@@ -74,6 +76,14 @@ fun InventoryListScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(onClick = onNavigateToProfile) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = stringResource(R.string.content_desc_profile)
+                        )
+                    }
+                }
             )
         },
         floatingActionButton = {

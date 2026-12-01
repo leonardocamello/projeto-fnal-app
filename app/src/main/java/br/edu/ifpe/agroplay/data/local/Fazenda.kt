@@ -9,5 +9,6 @@ data class Fazenda(
     val id: Int = 0,
     val proprietario: String,
     val fazenda: String,
-    val localidade: String
+    val localidade: String,
+    val usuarioId: Int = 0
 )

@@ -29,8 +29,9 @@ import br.edu.ifpe.agroplay.ui.UiState
 @Composable
 fun FarmListScreen(
     viewModel: InventoryViewModel,
-    onNavigateToLogin: () -> Unit,
+    onNavigateToFarmEntry: () -> Unit,
     onFarmSelected: () -> Unit,
+    onNavigateToProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.fazendasUiState.collectAsState()
@@ -45,18 +46,19 @@ fun FarmListScreen(
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = stringResource(R.string.logins),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                     }
                 },
                 actions = {
-                    TextButton(onClick = onNavigateToLogin) {
+                    IconButton(onClick = onNavigateToProfile) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = stringResource(R.string.content_desc_profile)
+                        )
+                    }
+                    TextButton(onClick = onNavigateToFarmEntry) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.new_login))
+                        Text(stringResource(R.string.new_farm))
                     }
                 }
             )
@@ -75,7 +77,7 @@ fun FarmListScreen(
                     }
                 }
                 is UiState.Empty -> {
-                    EmptyFarmState(onNavigateToLogin)
+                    EmptyFarmState(onNavigateToFarmEntry)
                 }
                 is UiState.Error -> {
                     Column(
@@ -174,7 +176,7 @@ fun FarmCard(
 }
 
 @Composable
-fun EmptyFarmState(onLoginClick: () -> Unit) {
+fun EmptyFarmState(onAddClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -183,13 +185,13 @@ fun EmptyFarmState(onLoginClick: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = stringResource(R.string.no_logins_found),
+            text = stringResource(R.string.no_farms_found),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = onLoginClick) {
-            Text(stringResource(R.string.login))
+        Button(onClick = onAddClick) {
+            Text(stringResource(R.string.add_farm))
         }
     }
 }

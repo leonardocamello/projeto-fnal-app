@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Agro Play — Estoque da fazenda</string>
+    <string name="app_name">Agro Play</string>
     <string name="ui_state_loading">Carregando…</string>
     <string name="ui_state_empty">Nenhum item cadastrado</string>
     <string name="ui_state_empty_description">Toque em \"Adicionar\" para registrar o primeiro produto ou insumo.</string>
@@ -25,7 +25,10 @@
     <string name="placeholder_storage_location">Ex.: Galpão 2, prateleira B</string>
     <string name="farms">Fazendas</string>
     <string name="logins">Logins</string>
-    <string name="new_login">Novo login</string>
+    <string name="new_farm">Nova Fazenda</string>
+    <string name="add_farm">Cadastrar Fazenda</string>
+    <string name="no_farms_found">Nenhuma fazenda cadastrada</string>
+    <string name="msg_farm_save_success">Fazenda cadastrada com sucesso!</string>
     <string name="no_logins_found">Nenhum login cadastrado</string>
     <string name="login">Fazer login</string>
     <string name="app_brand">Agro Play</string>
@@ -41,4 +44,21 @@
     <string name="label_farm_items">Itens da fazenda</string>
     <string name="label_change_farm">Trocar fazenda</string>
     <string name="content_desc_add_item">Adicionar Item</string>
+
+    <!-- Auth Strings -->
+    <string name="label_username">Nome de usuário</string>
+    <string name="label_password">Senha</string>
+    <string name="label_full_name">Nome completo</string>
+    <string name="label_confirm_password">Confirmar senha</string>
+    <string name="btn_login">Entrar</string>
+    <string name="btn_create_account">Criar conta</string>
+    <string name="btn_signup">Cadastrar</string>
+    <string name="btn_logout">Sair da conta</string>
+    <string name="msg_signup_success">Usuário cadastrado com sucesso!</string>
+    <string name="error_empty_fields">Preencha todos os campos</string>
+    <string name="error_passwords_dont_match">As senhas não coincidem</string>
+    <string name="error_username_taken">Nome de usuário já cadastrado</string>
+    <string name="error_invalid_credentials">Usuário ou senha incorretos</string>
+    <string name="profile_title">Perfil do Usuário</string>
+    <string name="content_desc_profile">Perfil</string>
 </resources>

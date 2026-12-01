@@ -1,6 +1,8 @@
 package br.edu.ifpe.agroplay.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -17,24 +19,62 @@ fun InventoryNavHost(
     onShowSnackbar: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val userId by viewModel.currentUserId.collectAsState()
+    val startDestination = if (userId != -1) "farm_list" else "login"
+
     NavHost(
         navController = navController,
-        startDestination = "login",
+        startDestination = startDestination,
         modifier = modifier
     ) {
         composable("login") {
             LoginScreen(
                 viewModel = viewModel,
-                onNavigateToFarmList = { navController.navigate("farm_list") },
-                onLoginSuccess = { navController.navigate("inventory_list") },
+                onLoginSuccess = { navController.navigate("farm_list") {
+                    popUpTo("login") { inclusive = true }
+                } },
+                onNavigateToSignUp = { navController.navigate("signup") },
                 onShowSnackbar = onShowSnackbar
+            )
+        }
+        composable("signup") {
+            SignUpScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onSignUpSuccess = { navController.navigate("farm_list") {
+                    popUpTo("login") { inclusive = true }
+                } },
+                onShowSnackbar = onShowSnackbar
+            )
+        }
+        composable("profile") {
+            UserProfileScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onLogout = { 
+                    navController.navigate("login") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
         composable("farm_list") {
             FarmListScreen(
                 viewModel = viewModel,
-                onNavigateToLogin = { navController.navigate("login") },
-                onFarmSelected = { navController.navigate("inventory_list") }
+                onNavigateToFarmEntry = { 
+                    viewModel.resetFazendaUiState()
+                    navController.navigate("farm_entry")
+                },
+                onFarmSelected = { navController.navigate("inventory_list") },
+                onNavigateToProfile = { navController.navigate("profile") }
+            )
+        }
+        composable("farm_entry") {
+            FarmEntryScreen(
+                viewModel = viewModel,
+                navigateBack = { navController.popBackStack() },
+                onNavigateUp = { navController.navigateUp() },
+                onShowSnackbar = onShowSnackbar
             )
         }
         composable("inventory_list") {
@@ -44,7 +84,8 @@ fun InventoryNavHost(
                 onNavigateToItemUpdate = { itemId ->
                     navController.navigate("item_edit/$itemId")
                 },
-                onNavigateToFarmList = { navController.navigate("farm_list") }
+                onNavigateToFarmList = { navController.navigate("farm_list") },
+                onNavigateToProfile = { navController.navigate("profile") }
             )
         }
         composable("item_entry") {

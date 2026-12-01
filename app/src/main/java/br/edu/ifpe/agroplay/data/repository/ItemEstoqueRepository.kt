@@ -31,7 +31,16 @@ class ItemEstoqueRepository(
     // Fazenda operations
     suspend fun insertFazenda(fazenda: Fazenda) = itemEstoqueDao.insertFazenda(fazenda)
 
-    fun getAllFazendasStream(): Flow<List<Fazenda>> = itemEstoqueDao.getAllFazendas()
+    fun getFazendasByUserStream(usuarioId: Int): Flow<List<Fazenda>> = 
+        itemEstoqueDao.getFazendasByUser(usuarioId)
 
     suspend fun getFazendaById(id: Int): Fazenda? = itemEstoqueDao.getFazendaById(id)
+
+    suspend fun updateFazenda(fazenda: Fazenda) {
+        itemEstoqueDao.updateFazenda(fazenda)
+    }
+
+    suspend fun deleteFazenda(fazenda: Fazenda) {
+        itemEstoqueDao.deleteFazenda(fazenda)
+    }
 }

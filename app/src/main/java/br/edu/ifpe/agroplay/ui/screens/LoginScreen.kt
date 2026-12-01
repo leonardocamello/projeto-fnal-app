@@ -1,121 +1,126 @@
 package br.edu.ifpe.agroplay.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import br.edu.ifpe.agroplay.R
 import br.edu.ifpe.agroplay.ui.InventoryViewModel
-import br.edu.ifpe.agroplay.ui.FazendaUiState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     viewModel: InventoryViewModel,
-    onNavigateToFarmList: () -> Unit,
     onLoginSuccess: () -> Unit,
+    onNavigateToSignUp: () -> Unit,
     onShowSnackbar: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val uiState = viewModel.authUiState
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val uiState = viewModel.fazendaUiState
+    var passwordVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.resetFazendaUiState()
-    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+            contentDescription = "Logo Agro Play",
+            modifier = Modifier.size(120.dp)
+        )
+        
+        Spacer(modifier = Modifier.height(32.dp))
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_brand)) }
+        Text(
+            text = stringResource(R.string.app_brand),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        OutlinedTextField(
+            value = uiState.nomeUsuario,
+            onValueChange = { viewModel.updateAuthUiState(uiState.copy(nomeUsuario = it)) },
+            label = { Text(stringResource(R.string.label_username)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = uiState.senha,
+            onValueChange = { viewModel.updateAuthUiState(uiState.copy(senha = it)) },
+            label = { Text(stringResource(R.string.label_password)) },
+            modifier = Modifier.fillMaxWidth(),
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                        contentDescription = null
+                    )
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            singleLine = true
+        )
+
+        if (uiState.error != null) {
+            Text(
+                text = uiState.error,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
-    ) { innerPadding ->
-        Column(
-            modifier = modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.enter_farm),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
 
-            OutlinedTextField(
-                value = uiState.proprietario,
-                onValueChange = { viewModel.updateFazendaUiState(uiState.copy(proprietario = it)) },
-                label = { Text(stringResource(R.string.label_owner)) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isSaving,
-                isError = uiState.proprietarioErro != null,
-                supportingText = { uiState.proprietarioErro?.let { Text(it) } }
-            )
+        Spacer(modifier = Modifier.height(24.dp))
 
-            OutlinedTextField(
-                value = uiState.fazenda,
-                onValueChange = { viewModel.updateFazendaUiState(uiState.copy(fazenda = it)) },
-                label = { Text(stringResource(R.string.label_farm_name)) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isSaving,
-                isError = uiState.fazendaErro != null,
-                supportingText = { uiState.fazendaErro?.let { Text(it) } }
-            )
-
-            OutlinedTextField(
-                value = uiState.localidade,
-                onValueChange = { viewModel.updateFazendaUiState(uiState.copy(localidade = it)) },
-                label = { Text(stringResource(R.string.label_location)) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isSaving,
-                isError = uiState.localidadeErro != null,
-                supportingText = { uiState.localidadeErro?.let { Text(it) } }
-            )
-
-            Button(
-                onClick = {
-                    coroutineScope.launch {
-                        if (viewModel.saveFazenda()) {
-                            onShowSnackbar(context.getString(R.string.farm_saved))
-                            onLoginSuccess()
-                        }
+        Button(
+            onClick = {
+                coroutineScope.launch {
+                    if (viewModel.login()) {
+                        onLoginSuccess()
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isSaving,
-                shape = MaterialTheme.shapes.small
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(stringResource(R.string.enter))
                 }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !uiState.isLoading
+        ) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+            } else {
+                Text(stringResource(R.string.btn_login))
             }
+        }
 
-            TextButton(
-                onClick = onNavigateToFarmList,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isSaving
-            ) {
-                Text(stringResource(R.string.see_logins))
-            }
+        Spacer(modifier = Modifier.height(16.dp))
+
+        TextButton(onClick = onNavigateToSignUp) {
+            Text(stringResource(R.string.btn_create_account))
         }
     }
 }

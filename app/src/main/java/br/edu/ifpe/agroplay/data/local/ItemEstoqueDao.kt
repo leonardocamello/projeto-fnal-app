@@ -27,9 +27,15 @@ interface ItemEstoqueDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFazenda(fazenda: Fazenda): Long
 
-    @Query("SELECT * FROM fazendas ORDER BY id ASC")
-    fun getAllFazendas(): Flow<List<Fazenda>>
+    @Query("SELECT * FROM fazendas WHERE usuarioId = :usuarioId ORDER BY id ASC")
+    fun getFazendasByUser(usuarioId: Int): Flow<List<Fazenda>>
 
     @Query("SELECT * FROM fazendas WHERE id = :id")
     suspend fun getFazendaById(id: Int): Fazenda?
+
+    @Update
+    suspend fun updateFazenda(fazenda: Fazenda)
+
+    @Delete
+    suspend fun deleteFazenda(fazenda: Fazenda)
 }
