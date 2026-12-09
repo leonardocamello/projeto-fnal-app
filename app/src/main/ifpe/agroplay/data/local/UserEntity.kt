@@ -1,4 +1,4 @@
-package ifpe.agroplay.data.local.entity
+package br.edu.ifpe.agroplay.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
