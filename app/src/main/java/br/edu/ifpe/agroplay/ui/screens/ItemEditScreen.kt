@@ -31,7 +31,7 @@ fun ItemEditScreen(
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val uiState by viewModel.inventoryUiState.collectAsState()
-    val item = (uiState as? UiState.Success<List<br.edu.ifpe.agroplay.data.local.ItemEstoque>>)?.data?.find { it.id == itemId }
+    val item = (uiState as? UiState.Sucesso<List<br.edu.ifpe.agroplay.data.local.ItemEstoque>>)?.data?.find { it.id == itemId }
     
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -40,7 +40,7 @@ fun ItemEditScreen(
         item?.let { viewModel.loadItem(it) }
     }
 
-    if (uiState is UiState.Loading) {
+    if (uiState is UiState.Carregando) {
         LoadingState()
     } else if (item == null) {
         Scaffold(

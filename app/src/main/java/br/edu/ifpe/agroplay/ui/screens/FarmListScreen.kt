@@ -69,15 +69,15 @@ fun FarmListScreen(
                 .padding(16.dp)
         ) {
             when (uiState) {
-                is UiState.Loading -> {
+                is UiState.Carregando -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
-                is UiState.Empty -> {
+                is UiState.Vazio -> {
                     EmptyFarmState(onNavigateToLogin)
                 }
-                is UiState.Error -> {
+                is UiState.Erro -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.Center,
@@ -93,8 +93,8 @@ fun FarmListScreen(
                         }
                     }
                 }
-                is UiState.Success -> {
-                    val fazendas = (uiState as UiState.Success<List<Fazenda>>).data
+                is UiState.Sucesso -> {
+                    val fazendas = (uiState as UiState.Sucesso<List<Fazenda>>).data
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()

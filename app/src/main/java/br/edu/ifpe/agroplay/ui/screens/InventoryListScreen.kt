@@ -94,20 +94,20 @@ fun InventoryListScreen(
                 .padding(16.dp)
         ) {
             when (uiState) {
-                is UiState.Loading -> {
+                is UiState.Carregando -> {
                     LoadingState()
                 }
-                is UiState.Empty -> {
+                is UiState.Vazio -> {
                     EmptyState(onNavigateToItemEntry)
                 }
-                is UiState.Error -> {
+                is UiState.Erro -> {
                     ErrorState(
-                        message = (uiState as UiState.Error).message,
+                        message = (uiState as UiState.Erro).message,
                         onRetry = { viewModel.refreshInventory() }
                     )
                 }
-                is UiState.Success -> {
-                    val inventoryList = (uiState as UiState.Success<List<ItemEstoque>>).data
+                is UiState.Sucesso -> {
+                    val inventoryList = (uiState as UiState.Sucesso<List<ItemEstoque>>).data
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()

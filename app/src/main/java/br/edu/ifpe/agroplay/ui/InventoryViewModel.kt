@@ -63,18 +63,18 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
     val inventoryUiState: StateFlow<UiState<List<ItemEstoque>>> =
         combine(_currentFazendaId, _retryTrigger) { id, _ -> id }
             .flatMapLatest { id ->
-                if (id == null) flowOf(UiState.Success(emptyList()))
+                if (id == null) flowOf(UiState.Sucesso(emptyList()))
                 else repository.getItemsByFazendaStream(id)
                     .map { list ->
-                        if (list.isEmpty()) UiState.Empty
-                        else UiState.Success(list)
+                        if (list.isEmpty()) UiState.Vazio
+                        else UiState.Sucesso(list)
                     }
-                    .onStart { emit(UiState.Loading) }
-                    .catch { e -> emit(UiState.Error(e.message ?: "Erro ao carregar estoque")) }
+                    .onStart { emit(UiState.Carregando) }
+                    .catch { e -> emit(UiState.Erro(e.message ?: "Erro ao carregar estoque")) }
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = UiState.Loading
+                initialValue = UiState.Carregando
             )
 
     fun refreshInventory() {
@@ -86,15 +86,15 @@ class InventoryViewModel(private val repository: ItemEstoqueRepository) : ViewMo
         _retryTrigger.flatMapLatest { 
             repository.getAllFazendasStream()
                 .map { list ->
-                    if (list.isEmpty()) UiState.Empty
-                    else UiState.Success(list)
+                    if (list.isEmpty()) UiState.Vazio
+                    else UiState.Sucesso(list)
                 }
-                .onStart { emit(UiState.Loading) }
-                .catch { e -> emit(UiState.Error(e.message ?: "Erro ao carregar fazendas")) }
+                .onStart { emit(UiState.Carregando) }
+                .catch { e -> emit(UiState.Erro(e.message ?: "Erro ao carregar fazendas")) }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = UiState.Loading
+            initialValue = UiState.Carregando
         )
 
     var itemUiState by mutableStateOf(ItemUiState())
