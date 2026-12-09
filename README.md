@@ -135,11 +135,6 @@ Aplicar conhecimentos de programação mobile, arquitetura de software, persist�
 
 ---
 
-\<p align="center">\
-&#x20; \<strong>🌱 AGRO PLAY\</strong>\<br>\
-&#x20; Mais organização para o dia a dia no campo!\
-\</p>
 
-**Onde colocar:** crie ou abra o arquivo `README.md` na raiz do repositório, no mesmo nível do `settings.gradle.kts`, e cole o conteúdo.
 
 Uma observação: a estrutura de pastas está apresentada como referência. Antes de publicar, vale conferir se ela corresponde exatamente à estrutura atual do seu código.
