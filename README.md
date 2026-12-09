@@ -1,5 +1,3 @@
-Preparei um README profissional para o **Agro Play**, adequado para colocar na página inicial do GitHub. Ele apresenta o objetivo do aplicativo, funcionalidades, tecnologias, estrutura do projeto e instruções de execução.
-
 # 🌱 Agro Play
 
 ### Tecnologia e organização para o gerenciamento de estoque rural.
